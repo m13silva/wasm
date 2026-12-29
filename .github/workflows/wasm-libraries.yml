@@ -1,0 +1,112 @@
+name: WASM64 libraries
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/wasm-libraries.yml
+      - ci/wasm/**
+      - examples/rmlui-jai/shim/**
+      - examples/jai_box2d/inlines.c
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm64-libraries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EMSCRIPTEN_VERSION: 7.0.5
+      BOX2D_COMMIT: 3fb7f9d72d4c0ac653cce9f184add2610074ebe3
+      RMLUI_COMMIT: c77e89e5b3e82f9eba7586b53787645da3493916
+      FREETYPE_COMMIT: 4f3f5cbab74405377918fc6df3178cb741a9402b
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout Builder
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download Box2D
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: erincatto/box2d
+          ref: ${{ env.BOX2D_COMMIT }}
+          path: .ci-deps/box2d
+          persist-credentials: false
+
+      - name: Download RmlUi
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: mikke89/RmlUi
+          ref: ${{ env.RMLUI_COMMIT }}
+          path: .ci-deps/RmlUi
+          persist-credentials: false
+
+      - name: Download FreeType
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: freetype/freetype
+          ref: ${{ env.FREETYPE_COMMIT }}
+          path: .ci-deps/freetype
+          persist-credentials: false
+
+      - name: Download Emscripten SDK manager
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 8a318c8b9a41a21936328f0fdff3498d46b7b518
+          path: .ci-deps/emsdk
+          persist-credentials: false
+
+      - name: Set up Node with Memory64 support
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.14.1'
+
+      - name: Install Emscripten on the runner
+        run: |
+          echo "TEST_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          .ci-deps/emsdk/emsdk install "$EMSCRIPTEN_VERSION"
+          .ci-deps/emsdk/emsdk activate "$EMSCRIPTEN_VERSION"
+
+      - name: Configure WASM64 (not wasm32)
+        run: |
+          source .ci-deps/emsdk/emsdk_env.sh
+          emcmake cmake -S ci/wasm -B out/wasm64 -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDEPS_ROOT="$GITHUB_WORKSPACE/.ci-deps" \
+            -DCMAKE_C_FLAGS="-sMEMORY64=1" \
+            -DCMAKE_CXX_FLAGS="-sMEMORY64=1 -fno-exceptions -fno-rtti" \
+            -DCMAKE_EXE_LINKER_FLAGS="-sMEMORY64=1"
+
+      - name: Build libraries and linked smoke module
+        run: |
+          source .ci-deps/emsdk/emsdk_env.sh
+          cmake --build out/wasm64 --target wasm_smoke --parallel 2
+
+      - name: Run real library tests (.mjs)
+        run: '"$TEST_NODE" ci/wasm/test.mjs out/wasm64/smoke.mjs'
+
+      - name: Package libraries, headers, tests and WASM64 runtime
+        run: |
+          "$TEST_NODE" ci/wasm/package.mjs out/wasm64 .ci-deps dist/wasm64
+          tar -czf dist/wasm64-libraries.tar.gz -C dist wasm64
+          sha256sum dist/wasm64-libraries.tar.gz > dist/wasm64-libraries.tar.gz.sha256
+
+      - name: Upload downloadable artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: wasm64-libraries-emscripten-7.0.5
+          path: |
+            dist/wasm64-libraries.tar.gz
+            dist/wasm64-libraries.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 30
