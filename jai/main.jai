@@ -5,6 +5,8 @@ abi :: #import, file "modules/Abi.jai";
 wasm_malloc :: (size: s64) -> *void #foreign "malloc";
 wasm_free :: (p: *void) #foreign "free";
 report_result :: (result: s32, pointer_bytes: s32) #foreign "report_result";
+jai_test_sjlj :: () -> s32 #foreign "jai_test_sjlj";
+jai_test_freetype :: () -> s32 #foreign "jai_test_freetype";
 
 // Preserve the original Walloc pointer and honor Box2D's alignment contract.
 b2_alloc :: (size: u64, alignment: s32) -> *void #c_call {
@@ -21,6 +23,20 @@ b2_free :: (mem: *void, size: u64) #c_call {
 }
 
 main :: () {
+    sjlj_result := jai_test_sjlj();
+    print("WASM64 native setjmp/longjmp result=%\n", sjlj_result);
+    if sjlj_result != 0 {
+        report_result(5, size_of(*void));
+        return;
+    }
+    for 0..2 {
+        ft_result := jai_test_freetype();
+        print("FREETYPE_JAI_WASM64 result=%\n", ft_result);
+        if ft_result != 0 {
+            report_result(6, size_of(*void));
+            return;
+        }
+    }
     // Do not call a struct-returning C API until its target layout is checked.
     compatible := abi.check_world(b2.WorldDef);
     if !abi.check_size(b2.BodyDef, 1) compatible = false;

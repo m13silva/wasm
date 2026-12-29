@@ -24,6 +24,8 @@ for source in "$source_root"/src/*.c examples/jai_box2d/inlines.c; do
 done
 "$ar" rcs "$out/lib/libbox2d.a" "$out"/objects/*.o
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/support.c -o "$out/support.o"
+"$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/strings.c -o "$out/strings.o"
+"$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/files.c -o "$out/files.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c .ci-deps/printf/printf.c -o "$out/printf.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c ci/wasm/freestanding/format.c -o "$out/format.o"
 # WASM64 long double is IEEE binary128. printf's %L conversion needs this
@@ -38,7 +40,7 @@ done
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/trunctfdf2.c" -o "$out/trunctfdf2.o"
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/ashlti3.c" -o "$out/ashlti3.o"
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/lshrti3.c" -o "$out/lshrti3.o"
-"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o" "$out/ashlti3.o" "$out/lshrti3.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/strings.o" "$out/files.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o" "$out/ashlti3.o" "$out/lshrti3.o"
 mkdir -p "$out/licenses"
 cp .ci-deps/printf/LICENSE "$out/licenses/printf-LICENSE"
 curl --fail --location --retry 3 --silent --show-error \
@@ -54,6 +56,12 @@ cmake -S ci/wasm/freetype -B .ci-build/freetype -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$root/ci/wasm/wasm64-toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
 cmake --build .ci-build/freetype --parallel 2
 cp .ci-build/freetype/freetype/libfreetype.a "$out/lib/libfreetype.a"
+"$cc" "${flags[@]}" "${sjlj_flags[@]}" -I.ci-build/freetype/freetype/include -I.ci-deps/freetype/include \
+    -c ci/wasm/freetype_test.c -o "$out/freetype_test.o"
+"$ar" rcs "$out/lib/libjai_freetype_test.a" "$out/freetype_test.o"
+mkdir -p "$out/assets"
+cp .ci-deps/RmlUi/Samples/assets/LatoLatin-Regular.ttf "$out/assets/"
+cp .ci-deps/RmlUi/Samples/assets/LICENSE.txt "$out/licenses/RmlUi-assets-LICENSE.txt"
 "$nm" --undefined-only "$out/lib/libfreetype.a" > "$out/freetype-undefined-symbols.txt"
 cp -R "$source_root/include/box2d" "$out/include/"
 "$nm" --undefined-only "$out/lib/libbox2d.a" > "$out/undefined-symbols.txt"

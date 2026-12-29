@@ -13,6 +13,11 @@ try {
     Copy-Item -LiteralPath "$Artifacts/lib/libbox2d.a" -Destination out/box2d.so
     Copy-Item -LiteralPath "$Artifacts/lib/libjai_abi.a" -Destination out/jai_abi.so
     Copy-Item -LiteralPath "$Artifacts/lib/libjai_support.a" -Destination inputs/libjai_support.a
+    Copy-Item -LiteralPath "$Artifacts/lib/libjai_sjlj.a" -Destination inputs/libjai_sjlj.a
+    Copy-Item -LiteralPath "$Artifacts/lib/libjai_freetype_test.a" -Destination inputs/libjai_freetype_test.a
+    Copy-Item -LiteralPath "$Artifacts/lib/libfreetype.a" -Destination inputs/libfreetype.a
+    New-Item -ItemType Directory -Force -Path inputs/assets | Out-Null
+    Copy-Item -LiteralPath "$Artifacts/assets/LatoLatin-Regular.ttf" -Destination inputs/assets/LatoLatin-Regular.ttf
     Copy-Item -LiteralPath "$jaiRoot/examples/wasm/walloc.o" -Destination inputs/walloc.o
     & $Jai build.jai -no_cwd -no_color
     if ($LASTEXITCODE -ne 0) { throw 'Jai compilation/link failed' }

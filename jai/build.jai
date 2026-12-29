@@ -22,6 +22,8 @@
     // Box2D is linked ONLY by the existing generated binding's #library.
     options.additional_linker_arguments = .[
         "--stack-first", "-z", "stack-size=524288", "inputs/walloc.o", "inputs/libjai_support.a",
+        "inputs/libjai_sjlj.a",
+        "inputs/libjai_freetype_test.a", "inputs/libfreetype.a",
     ];
     set_build_options(options, w);
     remap_import(w, "*", "Default_Allocator", "Walloc");

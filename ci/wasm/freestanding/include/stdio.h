@@ -21,4 +21,6 @@ size_t fwrite(const void *restrict, size_t, size_t, FILE *restrict);
 int fseek(FILE *, long, int);
 long ftell(FILE *);
 int ferror(FILE *);
+int feof(FILE *);
+void clearerr(FILE *);
 int remove(const char *);
