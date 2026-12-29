@@ -23,6 +23,10 @@ for source in "$source_root"/src/*.c examples/jai_box2d/inlines.c; do
     "$cc" "${flags[@]}" -c "$source" -o "$object"
 done
 "$ar" rcs "$out/lib/libbox2d.a" "$out"/objects/*.o
+"$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/support.c -o "$out/support.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o"
+"$cc" "${flags[@]}" -Iexamples/rmlui-jai/shim -c ci/wasm/abi_layout.c -o "$out/abi.o"
+"$ar" rcs "$out/lib/libjai_abi.a" "$out/abi.o"
 cp -R "$source_root/include/box2d" "$out/include/"
 "$nm" --undefined-only "$out/lib/libbox2d.a" > "$out/undefined-symbols.txt"
 "$cc" "${flags[@]}" -S -emit-llvm "$source_root/src/types.c" -o "$out/types.ll"
