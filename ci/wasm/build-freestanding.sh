@@ -31,12 +31,14 @@ done
 rt=.ci-deps/compiler-rt-builtins
 mkdir -p "$rt"
 llvm_ref=cd708029e0b2869e80abe31ddb175f7c35361f90
-for file in trunctfdf2.c fp_trunc_impl.inc fp_trunc.h fp_lib.h int_lib.h int_types.h int_util.h int_endianness.h int_math.h; do
+for file in trunctfdf2.c ashlti3.c lshrti3.c fp_trunc_impl.inc fp_trunc.h fp_lib.h int_lib.h int_types.h int_util.h int_endianness.h int_math.h; do
     curl --fail --location --retry 3 --silent --show-error \
         "https://raw.githubusercontent.com/llvm/llvm-project/$llvm_ref/compiler-rt/lib/builtins/$file" -o "$rt/$file"
 done
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/trunctfdf2.c" -o "$out/trunctfdf2.o"
-"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o"
+"$cc" "${flags[@]}" -I"$rt" -c "$rt/ashlti3.c" -o "$out/ashlti3.o"
+"$cc" "${flags[@]}" -I"$rt" -c "$rt/lshrti3.c" -o "$out/lshrti3.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o" "$out/ashlti3.o" "$out/lshrti3.o"
 mkdir -p "$out/licenses"
 cp .ci-deps/printf/LICENSE "$out/licenses/printf-LICENSE"
 curl --fail --location --retry 3 --silent --show-error \
