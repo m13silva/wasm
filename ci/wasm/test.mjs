@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const entry = pathToFileURL(resolve(process.argv[2] ?? 'out/wasm64/smoke.mjs'));
-const wasmBinary = await readFile(new URL('./smoke.wasm', entry));
 const { default: createModule } = await import(entry.href);
-const module = await createModule({ wasmBinary });
+// Emscripten resolves smoke.wasm relative to smoke.mjs in Node.
+// Do not pass wasmBinary: Emscripten 7 requires explicitly opting into that API.
+const module = await createModule();
 assert.equal(module._smoke_pointer_size(), 8, 'This must be a real WASM64 build');
 const address = module._smoke_address();
 assert.equal(typeof address, 'bigint', 'uint64_t must cross the JS boundary as BigInt');
