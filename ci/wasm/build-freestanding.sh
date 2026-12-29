@@ -26,9 +26,21 @@ done
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/support.c -o "$out/support.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c .ci-deps/printf/printf.c -o "$out/printf.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c ci/wasm/freestanding/format.c -o "$out/format.o"
-"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o"
+# WASM64 long double is IEEE binary128. printf's %L conversion needs this
+# genuine compiler-rt builtin; never replace it with a dummy JS import.
+rt=.ci-deps/compiler-rt-builtins
+mkdir -p "$rt"
+llvm_ref=cd708029e0b2869e80abe31ddb175f7c35361f90
+for file in trunctfdf2.c fp_trunc_impl.inc fp_trunc.h fp_lib.h int_lib.h int_types.h int_util.h int_endianness.h int_math.h; do
+    curl --fail --location --retry 3 --silent --show-error \
+        "https://raw.githubusercontent.com/llvm/llvm-project/$llvm_ref/compiler-rt/lib/builtins/$file" -o "$rt/$file"
+done
+"$cc" "${flags[@]}" -I"$rt" -c "$rt/trunctfdf2.c" -o "$out/trunctfdf2.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o"
 mkdir -p "$out/licenses"
 cp .ci-deps/printf/LICENSE "$out/licenses/printf-LICENSE"
+curl --fail --location --retry 3 --silent --show-error \
+    "https://raw.githubusercontent.com/llvm/llvm-project/$llvm_ref/compiler-rt/LICENSE.TXT" -o "$out/licenses/compiler-rt-LICENSE.TXT"
 "$cc" "${flags[@]}" -Iexamples/rmlui-jai/shim -c ci/wasm/abi_layout.c -o "$out/abi.o"
 "$ar" rcs "$out/lib/libjai_abi.a" "$out/abi.o"
 cp -R "$source_root/include/box2d" "$out/include/"

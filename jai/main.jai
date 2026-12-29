@@ -44,6 +44,12 @@ main :: () {
         definition.workerCount = 0;
         print("WorldDef size=% internal=% gravity=%,%\n", size_of(b2.WorldDef), definition.internalValue, definition.gravity.x, definition.gravity.y);
         world := b2.CreateWorld(*definition);
+        ground_definition := b2.DefaultBodyDef();
+        ground_definition.position = .{0, -0.5};
+        ground := b2.CreateBody(world, *ground_definition);
+        ground_shape_definition := b2.DefaultShapeDef();
+        ground_polygon := b2.MakeBox(20, 0.5);
+        b2.CreatePolygonShape(ground, *ground_shape_definition, *ground_polygon);
         body_definition := b2.DefaultBodyDef();
         body_definition.type = .dynamicBody;
         body_definition.position = .{0, 10};
@@ -52,9 +58,10 @@ main :: () {
         polygon := b2.MakeBox(0.5, 0.5);
         shape := b2.CreatePolygonShape(body, *shape_definition, *polygon);
         b2.Shape_SetDensity(shape, 1, true);
-        for 0..59 b2.World_Step(world, 1.0 / 60.0, 4);
+        for 0..239 b2.World_Step(world, 1.0 / 60.0, 4);
         p := b2.Body_GetPosition(body);
-        if !(p.y > 4 && p.y < 6) result = 1;
+        print("Simulation %: final position=%,%\n", run, p.x, p.y);
+        if !(p.y > 0.45 && p.y < 0.65) result = 1;
         b2.DestroyWorld(world);
         if b2.GetByteCount() != 0 result = 2;
     }
