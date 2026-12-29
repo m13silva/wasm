@@ -24,7 +24,11 @@ for source in "$source_root"/src/*.c examples/jai_box2d/inlines.c; do
 done
 "$ar" rcs "$out/lib/libbox2d.a" "$out"/objects/*.o
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/support.c -o "$out/support.o"
-"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o"
+"$cc" "${flags[@]}" -I.ci-deps/printf -c .ci-deps/printf/printf.c -o "$out/printf.o"
+"$cc" "${flags[@]}" -I.ci-deps/printf -c ci/wasm/freestanding/format.c -o "$out/format.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/printf.o" "$out/format.o"
+mkdir -p "$out/licenses"
+cp .ci-deps/printf/LICENSE "$out/licenses/printf-LICENSE"
 "$cc" "${flags[@]}" -Iexamples/rmlui-jai/shim -c ci/wasm/abi_layout.c -o "$out/abi.o"
 "$ar" rcs "$out/lib/libjai_abi.a" "$out/abi.o"
 cp -R "$source_root/include/box2d" "$out/include/"

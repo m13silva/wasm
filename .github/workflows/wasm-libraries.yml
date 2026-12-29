@@ -47,6 +47,14 @@ jobs:
           path: .ci-deps/freetype
           persist-credentials: false
 
+      - name: Download freestanding printf (MIT)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: mpaland/printf
+          ref: 2b2507fbfffe16103d5b97182787b037fbb58cc6
+          path: .ci-deps/printf
+          persist-credentials: false
+
       - name: Install LLVM on the runner only
         run: |
           sudo apt-get update

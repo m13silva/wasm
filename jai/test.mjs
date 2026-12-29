@@ -7,6 +7,9 @@ let memory;
 let reported = false;
 let output = '';
 const imports = {
+    jai_host_putchar(character) {
+        process.stdout.write(Buffer.from([character & 255]));
+    },
     report_result(result, pointerBytes) {
         assert.equal(result, 0, 'Box2D simulation, cleanup and Jai allocation must pass');
         assert.equal(pointerBytes, 8);
