@@ -17,3 +17,5 @@ set(FT_DISABLE_PNG TRUE CACHE BOOL "" FORCE)
 set(FT_DISABLE_HARFBUZZ TRUE CACHE BOOL "" FORCE)
 set(FT_DISABLE_BROTLI TRUE CACHE BOOL "" FORCE)
 add_subdirectory("${WORKSPACE}/.ci-deps/freetype" freetype)
+target_compile_definitions(freetype PRIVATE
+    "FT_CONFIG_STANDARD_LIBRARY_H=<jai_freetype_stdlib.h>")

@@ -26,6 +26,8 @@ done
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/support.c -o "$out/support.o"
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/strings.c -o "$out/strings.o"
 "$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/files.c -o "$out/files.o"
+"$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/allocator.c -o "$out/allocator.o"
+"$cc" "${flags[@]}" -fno-builtin -c ci/wasm/freestanding/environment.c -o "$out/environment.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c .ci-deps/printf/printf.c -o "$out/printf.o"
 "$cc" "${flags[@]}" -I.ci-deps/printf -c ci/wasm/freestanding/format.c -o "$out/format.o"
 # WASM64 long double is IEEE binary128. printf's %L conversion needs this
@@ -33,14 +35,15 @@ done
 rt=.ci-deps/compiler-rt-builtins
 mkdir -p "$rt"
 llvm_ref=cd708029e0b2869e80abe31ddb175f7c35361f90
-for file in trunctfdf2.c ashlti3.c lshrti3.c fp_trunc_impl.inc fp_trunc.h fp_lib.h int_lib.h int_types.h int_util.h int_endianness.h int_math.h; do
+for file in trunctfdf2.c ashlti3.c lshrti3.c multi3.c fp_trunc_impl.inc fp_trunc.h fp_lib.h int_lib.h int_types.h int_util.h int_endianness.h int_math.h; do
     curl --fail --location --retry 3 --silent --show-error \
         "https://raw.githubusercontent.com/llvm/llvm-project/$llvm_ref/compiler-rt/lib/builtins/$file" -o "$rt/$file"
 done
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/trunctfdf2.c" -o "$out/trunctfdf2.o"
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/ashlti3.c" -o "$out/ashlti3.o"
 "$cc" "${flags[@]}" -I"$rt" -c "$rt/lshrti3.c" -o "$out/lshrti3.o"
-"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/strings.o" "$out/files.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o" "$out/ashlti3.o" "$out/lshrti3.o"
+"$cc" "${flags[@]}" -I"$rt" -c "$rt/multi3.c" -o "$out/multi3.o"
+"$ar" rcs "$out/lib/libjai_support.a" "$out/support.o" "$out/strings.o" "$out/files.o" "$out/allocator.o" "$out/environment.o" "$out/printf.o" "$out/format.o" "$out/trunctfdf2.o" "$out/ashlti3.o" "$out/lshrti3.o" "$out/multi3.o"
 mkdir -p "$out/licenses"
 cp .ci-deps/printf/LICENSE "$out/licenses/printf-LICENSE"
 curl --fail --location --retry 3 --silent --show-error \

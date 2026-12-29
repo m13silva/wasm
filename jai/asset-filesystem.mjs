@@ -2,7 +2,7 @@
 // access. Handles 0..2 are reserved for stdin/stdout/stderr.
 export function createAssetFilesystem(assets, getMemory, write = (handle, bytes) => {
     (handle === 1 ? process.stdout : process.stderr).write(bytes);
-}) {
+}, environment = process.env) {
     const files = new Map();
     let nextHandle = 3;
     function range(pointer, count) {
@@ -20,6 +20,17 @@ export function createAssetFilesystem(assets, getMemory, write = (handle, bytes)
         return new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, end));
     }
     const imports = {
+        jai_host_getenv(name, pointer, capacity) {
+            const value = environment[string(name)];
+            if (value === undefined) return -1n;
+            const encoded = new TextEncoder().encode(value);
+            if (BigInt(capacity) >= BigInt(encoded.length + 1)) {
+                const target = range(pointer, encoded.length + 1);
+                target.set(encoded);
+                target[encoded.length] = 0;
+            }
+            return BigInt(encoded.length);
+        },
         jai_host_file_open(pointer) {
             const data = assets.get(string(pointer));
             if (!data) return -1;

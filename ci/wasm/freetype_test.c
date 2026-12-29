@@ -6,42 +6,38 @@
 #include <string.h>
 #include <stdint.h>
 
-struct allocation { size_t size; size_t alignment_padding; };
-static size_t outstanding;
-static void *allocate(FT_Memory memory, long size) {
-    (void)memory;
-    if (size <= 0 || (unsigned long)size > SIZE_MAX - sizeof(struct allocation)) return NULL;
-    struct allocation *header = malloc(sizeof(*header) + (size_t)size);
-    if (!header) return NULL;
-    header->size = (size_t)size;
-    outstanding += header->size;
-    return header + 1;
-}
-static void release(FT_Memory memory, void *block) {
-    (void)memory;
-    if (!block) return;
-    struct allocation *header = (struct allocation *)block - 1;
-    outstanding -= header->size;
-    free(header);
-}
-static void *resize(FT_Memory memory, long old_size, long new_size, void *block) {
-    if (new_size <= 0) { release(memory, block); return NULL; }
-    void *result = allocate(memory, new_size);
-    if (!result) return NULL;
-    if (block) memcpy(result, block, (size_t)(old_size < new_size ? old_size : new_size));
-    release(memory, block);
-    return result;
+extern size_t jai_c_outstanding_bytes(void);
+extern void *jai_c_calloc(size_t, size_t);
+extern void *jai_c_realloc(void *, size_t);
+extern void jai_c_free(void *);
+
+static int test_allocator(void) {
+    unsigned char *data = jai_c_calloc(8, 1);
+    if (!data) return 10;
+    for (unsigned i = 0; i < 8; ++i) {
+        if (data[i]) { jai_c_free(data); return 11; }
+        data[i] = (unsigned char)(i + 1);
+    }
+    unsigned char *grown = jai_c_realloc(data, 32);
+    if (!grown) { jai_c_free(data); return 12; }
+    for (unsigned i = 0; i < 8; ++i) if (grown[i] != i + 1) { jai_c_free(grown); return 13; }
+    if (jai_c_realloc(grown, SIZE_MAX)) { jai_c_free(grown); return 14; }
+    // Failed realloc must leave the old block valid.
+    for (unsigned i = 0; i < 8; ++i) if (grown[i] != i + 1) { jai_c_free(grown); return 15; }
+    jai_c_free(grown);
+    if (jai_c_calloc(SIZE_MAX, 2)) return 16;
+    return jai_c_outstanding_bytes() ? 17 : 0;
 }
 
 // Use the normal file-loading API and default modules, not a mock font engine.
 int jai_test_freetype(void) {
-    struct FT_MemoryRec_ memory = {NULL, allocate, release, resize};
+    int allocation_result = test_allocator();
+    if (allocation_result) return allocation_result;
     FT_Library library = NULL;
     FT_Face face = NULL;
     int result = 0;
-    if (outstanding) return 1;
-    if (FT_New_Library(&memory, &library)) return 2;
-    FT_Add_Default_Modules(library);
+    if (jai_c_outstanding_bytes()) return 1;
+    if (FT_Init_FreeType(&library)) return 2;
     if (FT_New_Face(library, "/assets/LatoLatin-Regular.ttf", 0, &face)) { result = 3; goto done; }
     if (FT_Set_Pixel_Sizes(face, 0, 24)) { result = 4; goto done; }
     if (!FT_Get_Char_Index(face, 'A')) { result = 5; goto done; }
@@ -56,7 +52,7 @@ int jai_test_freetype(void) {
     if (!sum || face->glyph->advance.x <= 0) result = 8;
 done:
     if (face) FT_Done_Face(face);
-    FT_Done_Library(library);
-    if (outstanding) return 9;
+    FT_Done_FreeType(library);
+    if (jai_c_outstanding_bytes()) return 9;
     return result;
 }

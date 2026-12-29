@@ -8,7 +8,7 @@ test('read-only asset filesystem: read, seek, EOF, errors, output and close', ()
     bytes.set(new TextEncoder().encode('/test\0'), 16);
     const output = [];
     const fs = createAssetFilesystem(new Map([['/test', Buffer.from('abcde')]]), () => memory,
-        (handle, data) => output.push([handle, data.toString()]));
+        (handle, data) => output.push([handle, data.toString()]), { TEST: 'value' });
     const io = fs.imports;
     const handle = io.jai_host_file_open(16n);
     assert.ok(handle >= 3);
@@ -34,4 +34,10 @@ test('read-only asset filesystem: read, seek, EOF, errors, output and close', ()
     assert.equal(fs.openCount, 0);
     bytes[16] = '!'.charCodeAt(0);
     assert.equal(io.jai_host_file_open(16n), -1);
+    bytes.set(new TextEncoder().encode('TEST\0'), 16);
+    assert.equal(io.jai_host_getenv(16n, 0n, 0n), 5n);
+    assert.equal(io.jai_host_getenv(16n, 100n, 6n), 5n);
+    assert.equal(Buffer.from(bytes.subarray(100, 106)).toString(), 'value\0');
+    bytes[16] = '!'.charCodeAt(0);
+    assert.equal(io.jai_host_getenv(16n, 100n, 6n), -1n);
 });
