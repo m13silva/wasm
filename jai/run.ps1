@@ -9,6 +9,7 @@ $jaiRoot = Split-Path -Parent (Split-Path -Parent $Jai)
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force -Path out,inputs | Out-Null
+    if (Test-Path -LiteralPath out/test.ok) { Remove-Item -LiteralPath out/test.ok }
     # Only generated local destinations. C/C++ compilation happened in Actions.
     Copy-Item -LiteralPath "$Artifacts/lib/libbox2d.a" -Destination out/box2d.so
     Copy-Item -LiteralPath "$Artifacts/lib/libjai_abi.a" -Destination out/jai_abi.so
