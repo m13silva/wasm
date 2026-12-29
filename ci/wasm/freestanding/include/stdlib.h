@@ -11,3 +11,5 @@ _Noreturn void abort(void);
 _Noreturn void exit(int);
 int abs(int);
 void qsort(void *, size_t, size_t, int (*)(const void *, const void *));
+long strtol(const char *restrict, char **restrict, int);
+char *getenv(const char *);

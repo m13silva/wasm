@@ -45,6 +45,16 @@ curl --fail --location --retry 3 --silent --show-error \
     "https://raw.githubusercontent.com/llvm/llvm-project/$llvm_ref/compiler-rt/LICENSE.TXT" -o "$out/licenses/compiler-rt-LICENSE.TXT"
 "$cc" "${flags[@]}" -Iexamples/rmlui-jai/shim -c ci/wasm/abi_layout.c -o "$out/abi.o"
 "$ar" rcs "$out/lib/libjai_abi.a" "$out/abi.o"
+# Native WebAssembly exception-based setjmp/longjmp, needed by FreeType.
+sjlj_flags=(-mexception-handling -mllvm -wasm-enable-sjlj)
+"$cc" "${flags[@]}" "${sjlj_flags[@]}" -c ci/wasm/freestanding/sjlj.c -o "$out/sjlj.o"
+"$cc" "${flags[@]}" "${sjlj_flags[@]}" -c ci/wasm/sjlj_test.c -o "$out/sjlj_test.o"
+"$ar" rcs "$out/lib/libjai_sjlj.a" "$out/sjlj.o" "$out/sjlj_test.o"
+cmake -S ci/wasm/freetype -B .ci-build/freetype -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$root/ci/wasm/wasm64-toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
+cmake --build .ci-build/freetype --parallel 2
+cp .ci-build/freetype/freetype/libfreetype.a "$out/lib/libfreetype.a"
+"$nm" --undefined-only "$out/lib/libfreetype.a" > "$out/freetype-undefined-symbols.txt"
 cp -R "$source_root/include/box2d" "$out/include/"
 "$nm" --undefined-only "$out/lib/libbox2d.a" > "$out/undefined-symbols.txt"
 "$cc" "${flags[@]}" -S -emit-llvm "$source_root/src/types.c" -o "$out/types.ll"
@@ -56,6 +66,7 @@ Box2D: compiled from the supplied Windows source snapshot, not its stale gitlink
 Final link: Jai executable + Walloc. No generated Emscripten loader.
 This archive is NOT yet certified compatible with the Jai binding.
 undefined-symbols.txt lists unresolved references, including inter-object ones.
-RmlUi/FreeType and C/C++ runtime: NOT BUILT by this intermediate build.
+FreeType: archive compilation only; full runtime integration NOT yet certified.
+RmlUi and C++ runtime: NOT BUILT by this intermediate build.
 Do not interpret successful archive compilation as an end-to-end Jai test.
 STATUS

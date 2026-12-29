@@ -1,5 +1,9 @@
 # Direct Jai WASM64 integration — in progress
 
+**Box2D end-to-end execution passed.** See
+[Cómo se hizo funcionar WASM64](COMO_FUNCIONO_WASM64.md) for the verified run,
+reproduction commands, linkage details and failures resolved along the way.
+
 The workflow compiles the supplied Box2D Windows sources remotely with Clang's
 `wasm64-unknown-unknown` target. It does not use Emscripten, WASI SDK or Odin.
 The source snapshot is checksummed; the stale parent Box2D gitlink is not used.
